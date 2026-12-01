@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d42">
+  <title>Fungal Dye Lab · Investigación científica</title>
+  <link rel="stylesheet" href="/static/styles.css">
+
+<style>
+.organism-dye-section{margin:22px 0 28px;padding:18px;border:1px solid #dce6eb;border-radius:14px;background:#f8fbfc}
+.relationship-note{margin:8px 0 14px;color:#647887;font-size:.88rem;line-height:1.55}
+.network-graph{width:100%;overflow-x:auto;min-height:120px;border-radius:10px;background:#fff;border:1px solid #e5edf1;padding:8px}
+.network-graph svg{display:block;width:100%;height:auto;min-width:620px}
+.network-edge{stroke:#9bb3c0;stroke-width:2;opacity:.78}
+.network-edge-label{font:12px sans-serif;fill:#526b79}
+.network-node-dye{fill:#e5f1f7;stroke:#5e91aa;stroke-width:1.5}
+.network-node-organism{fill:#e8f3ec;stroke:#6b9a79;stroke-width:1.5}
+.network-node-text{font:13px sans-serif;fill:#18384b}
+.network-column-label{font:700 11px sans-serif;letter-spacing:1px;fill:#6a7f8b}
+.organism-dye-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
+.organism-dye-item{padding:12px;border:1px solid #e1e9ed;border-radius:10px;background:#fff}
+.organism-dye-item strong{display:block;color:#17384b;margin-bottom:7px}
+.organism-dye-item span{display:inline-block;margin:3px 4px 3px 0;padding:4px 8px;border-radius:999px;background:#edf4f6;color:#315365;font-size:.78rem}
+.organism-dye-item small{display:block;color:#71838d;margin-top:6px}
+.organism-associations{margin-top:12px;padding-top:10px;border-top:1px solid #e5edf1}
+.organism-associations strong{font-size:.84rem;color:#294d60}
+.organism-chip{display:inline-block;margin:5px 4px 0 0;padding:5px 9px;border-radius:999px;background:#edf5ef;color:#315d3c;font-size:.78rem}
+.dye-list-heading{margin-top:18px}
+.article-list-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 4px;margin-top:8px;border-top:1px solid #e5edf1;color:#71838d;font-size:.84rem}
+.article-list-controls .button{flex:0 0 auto}.article-list-control-buttons{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.organism-dye-section{padding:12px}.network-graph svg{min-width:560px}}
+
+.relationship-explorer{margin-top:26px;padding:18px;border:1px solid #dce6eb;border-radius:14px;background:#f8fbfc}
+.relationship-explorer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.relationship-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.relationship-tabs .button{border:1px solid #d8e5e9;background:#fff;color:#315365}
+.relationship-tabs .button.active{background:#137f83;color:#fff;border-color:#137f83;box-shadow:0 4px 12px rgba(19,127,131,.16)}
+.relationship-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.relationship-toolbar input{flex:1 1 260px;min-width:180px;padding:11px 13px;border:1px solid #d7e2e8;border-radius:9px;background:#fff;color:#17384b;font:inherit}
+.relationship-summary{color:#6c8290;font-size:.84rem}
+.relationship-diagnostic{margin:10px 0 14px;padding:10px 12px;border-radius:9px;background:#edf5f6;color:#496574;font-size:.86rem;line-height:1.5}
+.network-graph{width:100%;overflow:auto;min-height:150px;border-radius:10px;background:#fff;border:1px solid #e5edf1;padding:8px}
+.network-graph svg{display:block;width:100%;height:auto;min-width:720px}
+.network-edge{stroke:#9bb3c0;stroke-width:2;opacity:.72}
+.network-edge-label{font:12px sans-serif;fill:#526b79}
+.network-node rect{stroke-width:1.5;cursor:pointer}
+.network-node-left rect{fill:#e5f1f7;stroke:#5e91aa}
+.network-node-right rect{fill:#e8f3ec;stroke:#6b9a79}
+.network-node.selected rect{stroke:#d17b2c;stroke-width:3}
+.network-node:focus{outline:none}
+.network-node:focus rect{stroke:#d17b2c;stroke-width:3}
+.network-node-text{font:13px sans-serif;fill:#18384b;pointer-events:none}
+.network-column-label{font:700 11px sans-serif;letter-spacing:1px;fill:#6a7f8b}
+.relationship-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin-top:14px}
+.relationship-item{padding:13px;border:1px solid #e1e9ed;border-radius:10px;background:#fff;min-width:0}
+.relationship-item.reviewed{border-color:#8bb9a0;background:#fbfefc}
+.relationship-item-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.relationship-item-heading strong{color:#17384b;line-height:1.45}
+.relationship-item-heading strong span{color:#13868a;padding:0 4px}
+.relationship-count{white-space:nowrap;color:#24777b;font-size:.78rem;font-weight:700}
+.relationship-item>small{display:block;color:#71838d;margin:6px 0 9px}
+.relationship-item details{border-top:1px solid #edf1f3;padding-top:8px}
+.relationship-item summary{cursor:pointer;color:#28616c;font-size:.84rem;font-weight:650}
+.relationship-evidence{padding:10px 0;border-bottom:1px solid #edf1f3}
+.relationship-evidence:last-child{border-bottom:0}
+.relationship-evidence blockquote{margin:5px 0;color:#526b79;font-size:.84rem;line-height:1.55}
+.relationship-evidence small{display:block;color:#71838d;margin-top:4px}
+.relationship-evidence a{color:#177d83;text-decoration:none}
+.relationship-alias-note{display:block;margin:5px 0 8px;color:#617987;font-size:.76rem;line-height:1.45}
+.relationship-review-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.relationship-review-actions .button{padding:5px 8px;font-size:.72rem}
+.relationship-more-note{grid-column:1/-1;color:#71838d;font-size:.82rem}
+.relationship-pagination{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 2px;color:#6c8290;font-size:.82rem}
+.relationship-pagination>div{display:flex;gap:8px;flex-wrap:wrap}
+.export-link.disabled{pointer-events:auto!important;opacity:1!important;filter:none!important}
+@media(max-width:700px){.relationship-explorer{padding:12px}.relationship-tabs .button{font-size:.76rem;padding:8px 10px}.network-graph svg{min-width:720px}}
+
+
+.relationship-view-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px;padding:10px 12px;background:#eef5f7;border:1px solid #dce8ed;border-radius:10px}
+.relationship-view-toolbar>span{font-size:.68rem;font-weight:800;letter-spacing:1px;color:#6d8390;margin-right:4px}
+.relationship-view-toolbar .button{background:#fff;border:1px solid #d4e1e7;color:#315365}
+.relationship-view-toolbar .button.active{background:#137f83;color:#fff;border-color:#137f83}
+.relationship-view-note{font-size:.8rem;color:#6c8290;margin:6px 0 10px}
+.heatmap-cell{stroke:#fff;stroke-width:1;cursor:default}
+.chart-axis-label{font:12px sans-serif;fill:#38586a}
+.chart-value-label{font:11px sans-serif;fill:#486475}
+.chart-grid-line{stroke:#e8eef1;stroke-width:1}
+.sankey-link{fill:none;stroke:#76a6b2;stroke-opacity:.48}
+.sankey-node{stroke:#fff;stroke-width:1.5}
+.sankey-node.organism{fill:#8bc6d8}.sankey-node.enzyme{fill:#a9cda9}.sankey-node.dye{fill:#f0c58a}
+@media(max-width:700px){.relationship-view-toolbar{align-items:stretch}.relationship-view-toolbar .button{flex:1 1 42%}}
+
+
+/* Explorador de entidades agrupadas por abstract — V5.2 */
+.article-entity-explorer{margin-top:18px}
+.article-entity-intro{margin:6px 0 0;color:#6d8290;font-size:.86rem;line-height:1.5}
+.article-entity-toolbar{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,.8fr) minmax(180px,1fr);align-items:center;gap:10px;margin:16px 0;padding:12px;background:#f5f9fa;border:1px solid #e2ebef;border-radius:11px}
+.article-entity-toolbar input,.article-entity-toolbar select{width:100%;min-width:0;padding:11px 12px;border:1px solid #d5e1e7;border-radius:8px;background:#fff;color:#18384b;font:inherit;font-size:.88rem}
+.article-entity-summary{color:#6e828f;font-size:.8rem;line-height:1.4}
+.article-entity-card{padding:17px 0;border-bottom:1px solid #e8eef1}
+.article-entity-card:last-child{border-bottom:0}
+.article-entity-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.article-entity-card-head h4{margin:0;font-size:.98rem;line-height:1.45}
+.article-entity-card-head h4 a{color:#18384b;text-decoration:none}
+.article-entity-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;color:#71838d;font-size:.76rem}
+.article-entity-meta span{padding:3px 7px;background:#f0f5f7;border-radius:5px}
+.article-abstract-preview{margin:12px 0 7px;color:#536b78;font-size:.85rem;line-height:1.65}
+.article-abstract-details{margin:8px 0 13px;padding:9px 11px;background:#f8fafb;border:1px solid #e6edf0;border-radius:8px}
+.article-abstract-details summary{cursor:pointer;color:#26747a;font-size:.82rem;font-weight:700}
+.article-abstract-full{margin-top:10px;color:#4d6572;font-size:.84rem;line-height:1.75;white-space:normal}
+.ner-mark{padding:1px 3px;border-radius:3px;font-weight:700}
+.ner-mark.label-dye{background:#fff0d9;color:#80500b}.ner-mark.label-dye_class{background:#f2e9ff;color:#65409a}.ner-mark.label-enzyme{background:#e4f2e9;color:#286443}.ner-mark.label-organism,.ner-mark.label-strain{background:#e2f0f7;color:#245b79}.ner-mark.label-percentage{background:#ffe7e7;color:#963d3d}.ner-mark.label-concentration{background:#e9eafa;color:#4d5190}.ner-mark.label-temperature{background:#ffe9dd;color:#99552d}.ner-mark.label-time{background:#e7f5f4;color:#246e69}.ner-mark.label-ph{background:#f8e8f1;color:#914f78}
+.article-entity-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:9px;margin-top:12px}
+.article-entity-group{min-width:0;padding:10px 11px;border:1px solid #e4ecef;border-radius:9px;background:#fff}
+.article-entity-group summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none}
+.article-entity-group summary::-webkit-details-marker{display:none}
+.entity-category-tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:5px;background:#eaf2f5;color:#315b6c;font-size:.65rem;font-weight:800;letter-spacing:.3px}
+.entity-category-tag.label-dye{background:#fff0d9;color:#80500b}.entity-category-tag.label-dye_class{background:#f2e9ff;color:#65409a}.entity-category-tag.label-enzyme{background:#e4f2e9;color:#286443}.entity-category-tag.label-organism,.entity-category-tag.label-strain{background:#e2f0f7;color:#245b79}.entity-category-tag.label-percentage{background:#ffe7e7;color:#963d3d}.entity-category-tag.label-concentration{background:#e9eafa;color:#4d5190}.entity-category-tag.label-temperature{background:#ffe9dd;color:#99552d}.entity-category-tag.label-time{background:#e7f5f4;color:#246e69}.entity-category-tag.label-ph{background:#f8e8f1;color:#914f78}
+.article-entity-name{color:#1e3c4d;font-size:.83rem;font-weight:700;overflow-wrap:anywhere}
+.entity-mention-count{margin-left:auto;color:#748894;font-size:.72rem;white-space:nowrap}
+.entity-evidence-list{padding:8px 0 0 3px}
+.entity-evidence-item{margin:8px 0;padding:8px 9px;border-left:3px solid #c6dce2;background:#f7fafb;color:#536a76;font-size:.78rem;line-height:1.55}
+.entity-evidence-item small{display:block;margin-top:5px;color:#7b8e98}
+.article-no-entities{margin:10px 0;padding:10px 12px;border-radius:8px;background:#fff8ec;color:#86622a;font-size:.82rem}
+.article-list-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 4px;margin-top:8px;border-top:1px solid #e5edf1;color:#71838d;font-size:.84rem}
+.article-list-controls .button{flex:0 0 auto}.article-list-control-buttons{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.article-entity-toolbar{grid-template-columns:1fr 1fr}.article-entity-summary{grid-column:1/-1}}
+@media(max-width:600px){.article-entity-toolbar{grid-template-columns:1fr}.article-entity-summary{grid-column:auto}.article-entity-card{padding:14px 0}.article-entity-groups{grid-template-columns:1fr}}
+
+
+/* V5.6: PubChem chemical identity integrated with relation explorer. */
+.relationship-chemical-panel{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0;padding:14px;border:1px solid #d9e7eb;border-radius:12px;background:#f5fafb}
+.relationship-chemical-panel[hidden]{display:none}
+.relationship-chemical-structure{display:flex;align-items:center;justify-content:center;min-height:150px;background:#fff;border:1px solid #e2ebef;border-radius:10px;overflow:hidden}
+.relationship-chemical-structure img{display:block;max-width:100%;width:200px;height:160px;object-fit:contain}
+.relationship-chemical-content h4{margin:0 0 7px;color:#17384b;font-size:1rem}
+.relationship-chemical-meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.relationship-chemical-meta span{padding:6px 9px;border-radius:7px;background:#fff;border:1px solid #e1eaee;color:#45616f;font-size:.78rem}
+.relationship-chemical-meta b{color:#17384b}
+.relationship-chemical-content p{margin:6px 0;color:#657c88;font-size:.8rem;line-height:1.5}
+.relationship-chemical-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.chemical-formula-node{font:10px sans-serif;fill:#45616f}.sankey-dye-node{cursor:pointer}.sankey-dye-node:focus{outline:none}.sankey-dye-node:focus .sankey-node{stroke:#d17b2c;stroke-width:3}
+.dye-list-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 2px;border-top:1px solid #e5edf1;color:#71838d;font-size:.84rem}
+.dye-list-control-buttons{display:flex;gap:8px}
+.dye-chemical-preview{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin:10px 0;padding:10px;background:#f6fafb;border:1px solid #e1ebef;border-radius:9px}
+.dye-chemical-preview img{width:110px;height:100px;object-fit:contain;background:#fff;border:1px solid #e6edf0;border-radius:7px}
+.dye-chemical-preview strong{display:block;color:#17384b;font-size:.85rem}
+.dye-chemical-preview small{display:block;color:#71838d;margin-top:4px;font-size:.74rem}
+@media(max-width:600px){.relationship-chemical-panel{grid-template-columns:1fr}.relationship-chemical-structure{min-height:130px}.dye-chemical-preview{grid-template-columns:90px minmax(0,1fr)}}
+
+
+/* V5.7: Chemical identities are visible inside the relationship visualizations. */
+.relationship-chemical-gallery{margin:14px 0 12px;padding:14px;border:1px solid #d9e7eb;border-radius:12px;background:#f5fafb}
+.relationship-chemical-gallery[hidden]{display:none}
+.relationship-chemical-gallery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.relationship-chemical-gallery-heading h3{margin:0;color:#17384b;font-size:.98rem}
+.relationship-chemical-gallery-heading p{margin:5px 0 0;color:#657c88;font-size:.8rem;line-height:1.5;max-width:760px}
+.relationship-chemical-gallery-count{padding:5px 9px;border-radius:7px;background:#e5f1f2;color:#27777b;font-size:.76rem;font-weight:700}
+.relationship-chemical-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.relationship-chemical-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:10px;background:#fff;border:1px solid #dce7eb;border-radius:10px;min-width:0}
+.relationship-chemical-card.selected{border-color:#16858a;box-shadow:0 0 0 2px rgba(22,133,138,.12)}
+.relationship-chemical-card-image{display:flex;align-items:center;justify-content:center;width:96px;height:92px;background:#fff;border:1px solid #e6edf0;border-radius:8px;overflow:hidden}
+.relationship-chemical-card-image img{display:block;width:90px;height:88px;object-fit:contain}
+.relationship-chemical-thumb-placeholder{padding:6px;text-align:center;color:#728590;font-size:.68rem;line-height:1.35}
+.relationship-chemical-card-body{min-width:0}
+.relationship-chemical-card-body>strong{display:block;color:#17384b;font-size:.83rem;line-height:1.35}
+.relationship-chemical-formula{display:block;margin-top:5px;color:#137f83;font-weight:800;font-size:.82rem;overflow-wrap:anywhere}
+.relationship-chemical-card-body>small{display:block;margin-top:4px;color:#71838d;font-size:.7rem;line-height:1.35}
+.relationship-chemical-card-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.relationship-chemical-card-actions .button{font-size:.68rem;padding:5px 7px}
+.relationship-chemical-gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #e1eaee;color:#71838d;font-size:.78rem}
+.relationship-chemical-gallery-controls>div{display:flex;gap:7px;flex-wrap:wrap}
+.chemical-node-image{pointer-events:none}
+@media(max-width:650px){.relationship-chemical-card{grid-template-columns:78px minmax(0,1fr)}.relationship-chemical-card-image{width:78px;height:78px}.relationship-chemical-card-image img{width:74px;height:74px}.relationship-chemical-gallery{padding:10px}}
+
+</style>
+
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand-mark">FD</div>
+    <div class="brand-name">Fungal Dye <span>Lab</span></div>
+    <div class="brand-subtitle">SCIENTIFIC NLP WORKSPACE</div>
+    <nav>
+      <a class="nav-link active" href="#search-section"><span>⌕</span> Búsqueda científica</a>
+      <a class="nav-link" href="#model-section"><span>◈</span> Modelo NER</a>
+      <a class="nav-link" href="#results-section"><span>▤</span> Resultados</a>
+      <a class="nav-link" href="#relationships-section"><span>⌘</span> Mapa de relaciones</a>
+      <a class="nav-link" href="#dyes-section"><span>⌬</span> Estructuras químicas</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="online-dot"></span> Procesamiento local
+      <small>spaCy · PubMed · PubChem</small>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">PLATAFORMA DE EXTRACCIÓN DE CONOCIMIENTO</div>
+        <h1>De literatura científica<br><em>a evidencia estructurada.</em></h1>
+        <p>Busca artículos, extrae entidades, relaciona colorantes con organismos y consulta sus estructuras químicas.</p>
+      </div>
+      <div class="hero-status" id="modelBadge"><span class="status-dot"></span> Comprobando modelos…</div>
+    </header>
+
+    <section class="panel" id="model-section">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">CONFIGURACIÓN · 01</div>
+          <h2>Selecciona el modelo de extracción</h2>
+          <p>Elige qué versión de NER analizará los abstracts de esta búsqueda.</p>
+        </div>
+        <span class="section-icon">◈</span>
+      </div>
+      <div class="model-picker">
+        <div class="field-block">
+          <label for="modelSelect">MODELO NER</label>
+          <select id="modelSelect" disabled>
+            <option value="V3">Cargando modelos…</option>
+          </select>
+        </div>
+        <div class="model-description" id="modelDescription">
+          <strong>NER V3 · Recomendado para DYE–PERCENTAGE</strong>
+          <span>Se recomienda como punto de partida para la extracción específica de colorantes y porcentajes.</span>
+        </div>
+      </div>
+      <div class="model-metrics" id="modelMetrics">
+        <div><span>PRECISIÓN VALIDACIÓN</span><strong>84,52%</strong></div>
+        <div><span>RECALL VALIDACIÓN</span><strong>81,45%</strong></div>
+        <div><span>F1 VALIDACIÓN</span><strong>82,96%</strong></div>
+        <div><span>MACRO F1</span><strong>75,51%</strong></div>
+      </div>
+      <p class="fine-print">Métricas de referencia obtenidas sobre los 16 abstracts de validación. No representan una garantía de rendimiento en artículos nuevos.</p>
+    </section>
+
+    <section class="panel" id="search-section">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">BÚSQUEDA · 02</div>
+          <h2>Consulta de PubMed</h2>
+          <p>Utiliza la sintaxis de PubMed: AND, OR, NOT y etiquetas como [Title/Abstract].</p>
+        </div>
+        <span class="section-icon">⌕</span>
+      </div>
+      <label for="query">PALABRAS CLAVE / CONSULTA</label>
+      <textarea id="query" rows="3" spellcheck="false">('white rot fungi'[Title/Abstract] OR Trametes[Title/Abstract]) AND (dye[Title/Abstract] OR decolorization[Title/Abstract])</textarea>
+      <div class="form-actions">
+        <div class="field-block limit-field">
+          <label for="limit">MÁXIMO DE ARTÍCULOS</label>
+          <select id="limit">
+            <option value="10">10 artículos</option>
+            <option value="25" selected>25 artículos</option>
+            <option value="50">50 artículos</option>
+            <option value="100">100 artículos</option>
+            <option value="200">200 artículos</option>
+            <option value="300">300 artículos</option>
+            <option value="400">400 artículos</option>
+          </select>
+        </div>
+        <button class="button primary" id="searchBtn" type="button">Buscar y descargar abstracts <span>→</span></button>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="workflow-strip" aria-label="Flujo de procesamiento">
+      <div class="workflow-step"><b>01</b><strong>PubMed</strong><small>Artículos</small></div>
+      <i>→</i>
+      <div class="workflow-step"><b>02</b><strong>spaCy NER</strong><small>10 categorías</small></div>
+      <i>→</i>
+      <div class="workflow-step"><b>03</b><strong>Relaciones</strong><small>Cuatro mapas interactivos</small></div>
+      <i>→</i>
+      <div class="workflow-step"><b>04</b><strong>PubChem</strong><small>Estructuras 2D</small></div>
+      <i>→</i>
+      <div class="workflow-step"><b>05</b><strong>Exportación</strong><small>CSV / Excel</small></div>
+    </section>
+
+    <section class="panel results-panel" id="results-section">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">ANÁLISIS · 03</div>
+          <h2>Resultados de investigación</h2>
+          <p id="resultHint">Ejecuta una búsqueda en PubMed para comenzar.</p>
+        </div>
+        <span class="section-icon">▤</span>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card"><span>ARTÍCULOS</span><strong id="articleCount">—</strong></div>
+        <div class="summary-card"><span>CON ABSTRACT</span><strong id="abstractCount">—</strong></div>
+        <div class="summary-card"><span>ENTIDADES NER</span><strong id="entityCount">—</strong></div>
+        <div class="summary-card"><span>DYE–PERCENTAGE</span><strong id="relationCount">—</strong></div>
+        <div class="summary-card"><span>DYE–ORGANISM</span><strong id="organismRelationCount">—</strong></div>
+      </div>
+
+      <div class="process-row">
+        <div class="field-block">
+          <label for="processModel">MODELO PARA ESTA EJECUCIÓN</label>
+          <select id="processModel">
+            <option value="V3">NER V3 · Recomendado DYE–PERCENTAGE</option>
+            <option value="V1">NER V1 · Mayor precisión general</option>
+            <option value="V2">NER V2 · Mejor Macro F1</option>
+          </select>
+        </div>
+        <button class="button primary" id="processBtn" type="button" disabled>Ejecutar NER + relaciones <span>→</span></button>
+      </div>
+      <div class="selected-model-note" id="selectedModelNote">Se usará NER V3 en esta búsqueda.</div>
+
+      <div class="export-row" id="exportRow">
+        <a id="exportArticles" class="export-link disabled">↓ Abstracts originales CSV</a>
+        <a id="exportEntities" class="export-link disabled">↓ Dataset Abstracts + NER CSV</a>
+        <a id="exportXlsx" class="export-link excel disabled">↓ Dataset completo de investigación Excel</a>
+      </div>
+
+      <section class="subsection full-width article-entity-explorer">
+        <div class="subsection-heading">
+          <div>
+            <h3>Artículos y entidades reconocidas por abstract</h3>
+            <p class="article-entity-intro">Cada artículo muestra las entidades que reconoció el modelo, su categoría y las oraciones donde aparecen.</p>
+          </div>
+          <span id="articleLabel">0 artículos</span>
+        </div>
+        <div class="article-entity-toolbar">
+          <input id="entityArticleSearch" type="search" placeholder="Buscar artículo, PMID o entidad…" aria-label="Buscar artículos y entidades">
+          <select id="entityArticleLabel" aria-label="Filtrar por categoría" disabled>
+            <option value="ALL">Todas las categorías</option>
+            <option value="DYE">DYE</option>
+            <option value="DYE_CLASS">DYE_CLASS</option>
+            <option value="ENZYME">ENZYME</option>
+            <option value="ORGANISM">ORGANISM</option>
+            <option value="STRAIN">STRAIN</option>
+            <option value="PERCENTAGE">PERCENTAGE</option>
+            <option value="CONCENTRATION">CONCENTRATION</option>
+            <option value="TEMPERATURE">TEMPERATURE</option>
+            <option value="TIME">TIME</option>
+            <option value="pH">pH</option>
+          </select>
+          <span id="entityArticleSummary" class="article-entity-summary">Ejecuta NER para ver las entidades por artículo.</span>
+        </div>
+        <div id="articleList" class="article-list empty-state">Los abstracts aparecerán aquí después de la búsqueda.</div>
+      </section>
+
+      <section class="subsection full-width relationship-explorer" id="relationships-section">
+        <div class="relationship-explorer-head">
+          <div>
+            <div class="step-label">EXPLORADOR DE CONEXIONES · 04</div>
+            <h3>Mapa interactivo de relaciones científicas</h3>
+            <p class="relationship-note">Cambia entre tipos de relación, selecciona un colorante para consultar su fórmula y estructura 2D de PubChem, y revisa la evidencia de cada artículo.</p>
+          </div>
+          <span id="relationshipLabel" class="relationship-summary">Sin datos</span>
+        </div>
+        <div class="relationship-tabs" role="group" aria-label="Tipo de relación">
+          <button class="button secondary small active" type="button" data-action="relationship-type" data-type="dye-organism" aria-pressed="true">DYE–ORGANISM</button>
+          <button class="button secondary small" type="button" data-action="relationship-type" data-type="dye-percentage" aria-pressed="false">DYE–PERCENTAGE</button>
+          <button class="button secondary small" type="button" data-action="relationship-type" data-type="organism-enzyme" aria-pressed="false">ORGANISM–ENZYME</button>
+          <button class="button secondary small" type="button" data-action="relationship-type" data-type="dye-enzyme" aria-pressed="false">DYE–ENZYME</button>
+        </div>
+        <div class="relationship-toolbar">
+          <input id="relationshipSearch" type="search" placeholder="Filtrar por colorante, organismo, enzima o porcentaje…" aria-label="Filtrar relaciones">
+          <button class="button secondary small" type="button" data-action="clear-relationship-filter">Limpiar filtro</button>
+          <a id="exportCurrentRelationship" class="export-link" href="#">↓ Descargar relación seleccionada CSV</a>
+        </div>
+        <div class="relationship-view-toolbar" role="group" aria-label="Tipo de gráfica">
+          <span>VISUALIZACIÓN</span>
+          <button class="button secondary small active" type="button" data-action="relationship-view" data-view="network" aria-pressed="true">Red ponderada</button>
+          <button class="button secondary small" type="button" data-action="relationship-view" data-view="heatmap" aria-pressed="false">Mapa de calor</button>
+          <button class="button secondary small" type="button" data-action="relationship-view" data-view="bars" aria-pressed="false">Barras por evidencia</button>
+          <button class="button secondary small" type="button" data-action="relationship-view" data-view="sankey" aria-pressed="false">Sankey O → E → D</button>
+        </div>
+        <p id="relationshipViewNote" class="relationship-view-note">El número y el grosor de cada conexión representan artículos únicos; el detalle conserva las oraciones de evidencia.</p>
+        <div id="relationshipSummary" class="relationship-summary">Sin datos</div>
+        <p id="relationshipDiagnostic" class="relationship-diagnostic">Las asociaciones se mostrarán con la oración y el PMID que las respalda.</p>
+        <div id="relationshipGraph" class="network-graph empty-state">Ejecuta NER para construir los mapas de relaciones.</div>
+        <section id="relationshipChemicalGallery" class="relationship-chemical-gallery" hidden aria-live="polite"></section>
+        <section id="relationshipChemicalPanel" class="relationship-chemical-panel" hidden aria-live="polite"></section>
+        <div id="relationshipList" class="relationship-list"></div>
+        <p class="fine-print">Importante: el número del gráfico representa artículos únicos que respaldan cada asociación, no repeticiones de una misma mención. Las evidencias se cuentan por oración y pueden ser varias dentro de un artículo. DYE–ORGANISM, ORGANISM–ENZYME y DYE–ENZYME muestran coapariciones en la misma oración o en ventanas contextuales de hasta cuatro oraciones cuando hay entidades ancla y pistas textuales suficientes. Son asociaciones candidatas y no demuestran por sí solas degradación, actividad enzimática ni causalidad. Las abreviaciones se unifican cuando existe una expansión conocida o definida en el artículo; las no resueltas se excluyen de los gráficos. DYE–PERCENTAGE conserva el resolver del proyecto.</p>
+      </section>
+    </section>
+
+    <section class="panel" id="dyes-section">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">INFORMACIÓN QUÍMICA · 05</div>
+          <h2>Colorantes únicos y estructuras químicas</h2>
+          <p>Consulta cada colorante una sola vez, revisa sus menciones y confirma su estructura química en PubChem.</p>
+        </div>
+        <span class="section-icon">⌬</span>
+      </div>
+      <div class="subsection-heading dye-list-heading"><h3>Colorantes detectados y sus estructuras</h3><span id="dyeCount">0</span></div>
+      <div id="dyeList" class="dye-list empty-state">Los colorantes detectados aparecerán aquí después de ejecutar NER.</div>
+      <div class="pubchem-footnote">Las estructuras y propiedades se consultan en PubChem (NIH). Una coincidencia exacta y única de nombre/sinónimo se incorpora automáticamente; si hay ambigüedad, el usuario debe seleccionar el CID. La identidad química debe contrastarse con el artículo.</div>
+    </section>
+
+    <footer>
+      <strong>Fungal Dye Lab</strong> · Datos bibliográficos de NCBI PubMed · Información química de PubChem.
+      <br>Las relaciones DYE–ORGANISM, ORGANISM–ENZYME y DYE–ENZYME son asociaciones candidatas basadas en contexto textual; no prueban causalidad ni degradación. DYE–PERCENTAGE conserva su resolver existente. Los resultados se mantienen temporalmente en memoria: descárgalos antes de cerrar el servidor.
+    </footer>
+  </main>
+</div>
+<script src="/static/app.js?v=5.7"></script>
+</body>
+</html>
